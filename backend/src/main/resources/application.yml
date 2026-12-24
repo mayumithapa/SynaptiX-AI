@@ -1,0 +1,130 @@
+spring:
+  application:
+    name: synaptix-ai
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:h2:mem:synaptix;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  ai:
+    anthropic:
+      # Placeholder lets Spring AI's Anthropic auto-config succeed even when the
+      # provider is 'mock'. SpringAiChatProvider itself is @ConditionalOnProperty on
+      # synaptix.inference.provider=anthropic, so this key is never actually sent.
+      api-key: ${ANTHROPIC_API_KEY:unused-placeholder}
+      chat:
+        options:
+          model: claude-sonnet-5-6
+          temperature: 0.0
+          max-tokens: 512
+    vertex:
+      ai:
+        gemini:
+          # Placeholders let Spring AI's Vertex AI auto-config build its VertexAI bean
+          # at startup even when provider is 'mock'. VertexGeminiAiProvider is
+          # @ConditionalOnProperty on synaptix.inference.provider=gemini, so with the
+          # placeholders in place the client is never actually called with them.
+          # Override via env: GCP_PROJECT_ID + GCP_VERTEX_LOCATION + GOOGLE_APPLICATION_CREDENTIALS.
+          project-id: ${GCP_PROJECT_ID:unused-placeholder}
+          location: ${GCP_VERTEX_LOCATION:us-central1}
+          chat:
+            options:
+              model: ${GEMINI_MODEL:gemini-2.0-flash}
+              temperature: 0.0
+              max-output-tokens: 1024
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        synaptix.agent.latency: true
+      percentiles:
+        synaptix.agent.latency: 0.5, 0.9, 0.95, 0.99
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      # Default to a local collector URL so the exporter bean validates; the actual
+      # export attempt fails silently when nothing is listening on 4318.
+      # Point to a real collector (Tempo, Jaeger OTLP, etc.) by setting OTEL_EXPORTER_OTLP_ENDPOINT.
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+synaptix:
+  capture:
+    target-fps: 30
+    change-threshold: 0.015
+    jpeg-quality: 0.6
+  inference:
+    provider: mock          # mock | gemini (Vertex AI) | anthropic | anthropic-tools
+    min-interval-ms: 300
+    timeout-ms: 4000
+  voice:
+    provider: stdin         # stdin | vosk
+    vosk:
+      model-name: vosk-model-small-en-us-0.15
+      model-url: https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+  action:
+    queue-capacity: 128
+    execution-timeout-ms: 2000
+    stale-window-ms: 1200
+  safety:
+    allowlist-actions: CLICK, DOUBLE_CLICK, MOVE_MOUSE, TYPE_TEXT, PRESS_KEY, KEY_COMBINATION, SCROLL, WAIT, TASK_COMPLETE, REQUEST_CONFIRMATION
+    require-confirmation-keywords: delete, buy, purchase, send, transfer, format, sudo, rm
+    emergency-stop-key: ESCAPE
+
+resilience4j:
+  retry:
+    instances:
+      gemini:
+        max-attempts: 3
+        wait-duration: 250ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+  circuitbreaker:
+    instances:
+      gemini:
+        sliding-window-size: 20
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+
+logging:
+  level:
+    com.synaptix.ai: INFO
+    reactor.netty: WARN
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${POSTGRES_DB:synaptix}
+    driver-class-name: org.postgresql.Driver
+    username: ${POSTGRES_USER:synaptix}
+    password: ${POSTGRES_PASSWORD:synaptix}

@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: synaptix-ai
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - backend:8080         # when running inside docker-compose
+          - host.docker.internal:8080  # when backend runs on the host

@@ -1,0 +1,92 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Frames: captured vs dropped vs consumed (rps)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [
+        {"expr": "rate(synaptix_frames_captured_total[1m])", "legendFormat": "captured"},
+        {"expr": "rate(synaptix_frames_dropped_total[1m])",  "legendFormat": "dropped"},
+        {"expr": "rate(synaptix_frames_consumed_total[1m])", "legendFormat": "consumed"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Inference latency (p50/p95/p99)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum(rate(synaptix_inference_latency_seconds_bucket[5m])) by (le))", "legendFormat": "p50"},
+        {"expr": "histogram_quantile(0.95, sum(rate(synaptix_inference_latency_seconds_bucket[5m])) by (le))", "legendFormat": "p95"},
+        {"expr": "histogram_quantile(0.99, sum(rate(synaptix_inference_latency_seconds_bucket[5m])) by (le))", "legendFormat": "p99"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Intents actionable",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [{"expr": "synaptix_intent_actionable_total"}]
+    },
+    {
+      "type": "stat",
+      "title": "Intents superseded",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [{"expr": "synaptix_intent_superseded_total"}]
+    },
+    {
+      "type": "stat",
+      "title": "Actions accepted",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [{"expr": "synaptix_action_accepted_total"}]
+    },
+    {
+      "type": "stat",
+      "title": "Actions rejected",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [{"expr": "synaptix_action_rejected_total"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Inference cancellations (per min)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [{"expr": "rate(synaptix_inference_cancellations_total[1m])", "legendFormat": "cancellations"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Safety denies + confirmations + E-stops",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "datasource": {"type": "prometheus", "uid": "PROMETHEUS"},
+      "targets": [
+        {"expr": "rate(synaptix_safety_denied_total[5m])",         "legendFormat": "denied"},
+        {"expr": "rate(synaptix_safety_confirmations_total[5m])",  "legendFormat": "confirm-required"},
+        {"expr": "rate(synaptix_safety_emergency_stops_total[5m])","legendFormat": "e-stop"}
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["synaptix"],
+  "templating": {"list": []},
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "browser",
+  "title": "SynaptiX AI — Agent",
+  "uid": "synaptix-agent",
+  "version": 1,
+  "weekStart": ""
+}
